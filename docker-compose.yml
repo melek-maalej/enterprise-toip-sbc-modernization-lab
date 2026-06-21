@@ -1,0 +1,39 @@
+services:
+  mitel-pbx:
+    image: andrius/asterisk:latest
+    container_name: mitel-sim
+    volumes:
+      - ./config/asterisk:/etc/asterisk
+    networks:
+      telecom-net:
+        ipv4_address: 172.20.0.10
+
+  sbc-gateway:
+    image: ghcr.io/kamailio/kamailio-ci:latest
+    container_name: sbc-core
+    # volumes:
+    # - ./configs/kamailio/:/etc/kamailio
+
+    ports:
+      - "5060:5060/udp"
+      - "5061:5061/tcp"
+    # Correction ici : on force le démon de l'infrastructure SBC au premier plan
+   # command: kamailio -DD -E
+    networks:
+      telecom-net:
+        ipv4_address: 172.20.0.20
+
+  teams-sink:
+    image: andrius/sipp:latest
+    container_name: teams-sim
+    command: sipp -sn uas -p 5061
+    networks:
+      telecom-net:
+        ipv4_address: 172.20.0.30
+
+networks:
+  telecom-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
